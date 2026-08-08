@@ -107,4 +107,19 @@ public final class Connection: Sendable {
   func withCConnection<T>(_ body: (duckdb_connection?) throws -> T) rethrows -> T {
     try body(ptr.pointee)
   }
+
+  public func interrupt() {
+    withCConnection { conn in
+      guard let conn else { return }
+      duckdb_interrupt(conn)
+    }
+  }
+
+  public func queryProgress() -> Double? {
+    withCConnection { conn in
+      guard let conn else { return nil }
+      let p = duckdb_query_progress(conn)
+      return p.percentage >= 0 ? min(1, p.percentage / 100) : nil
+    }
+  }
 }
