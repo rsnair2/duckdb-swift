@@ -708,7 +708,9 @@ static void Execute(ClientContext &context, TableFunctionInput &data, DataChunk 
 			TryCastFromString(gstate, options.ignore_errors, col_idx, context, target_col);
 		}
 	}
-	output.SetCapacity(row_count);
+	// API drift: DataChunk::SetCapacity was removed; the output chunk is already
+	// allocated to STANDARD_VECTOR_SIZE and row_count is capped at that, so setting
+	// the cardinality is sufficient.
 	output.SetCardinality(row_count);
 
 	output.Verify();

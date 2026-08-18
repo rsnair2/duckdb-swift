@@ -35,7 +35,8 @@ static void TimeToExcelNumberFunction(DataChunk &args, ExpressionState &state, V
 	const auto count = args.size();
 	UnaryExecutor::Execute<dtime_t, double>(args.data[0], result, count, [&](dtime_t time) {
 		// 1.0 is a full day;
-		return static_cast<double>(time.micros) / Interval::MICROS_PER_DAY;
+		// API drift: dtime_t is now dtime_base_t<1000000>; its microsecond field is `value`.
+		return static_cast<double>(time.value) / Interval::MICROS_PER_DAY;
 	});
 }
 
@@ -171,15 +172,16 @@ static void ParseCopyToOptions(const unique_ptr<WriteXLSXData> &data,
 	}
 }
 
-static unique_ptr<FunctionData> Bind(ClientContext &context, CopyFunctionBindInput &input, const vector<string> &names,
-                                     const vector<LogicalType> &sql_types) {
+static unique_ptr<FunctionData> Bind(ClientContext &context, CopyFunctionBindInput &input,
+                                     const vector<Identifier> &names, const vector<LogicalType> &sql_types) {
 	auto data = make_uniq<WriteXLSXData>();
 
 	// Parse the options
 	ParseCopyToOptions(data, input.info.options);
 
 	data->column_types = sql_types;
-	data->column_names = names;
+	// API drift: copy_to_bind_t now passes column names as vector<Identifier>.
+	data->column_names = IdentifiersToStrings(names);
 	data->file_path = input.info.file_path;
 
 	return std::move(data);
@@ -516,9 +518,10 @@ static void SetBooleanValue(named_parameter_map_t &params, const string &key, co
 		    value.type().id() == LogicalTypeId::DECIMAL) {
 			throw BinderException("'%s' options expects a boolean value (e.g. TRUE or 1)", key);
 		}
-		params[key] = value.DefaultCastAs(LogicalType::BOOLEAN);
+		// API drift: named_parameter_map_t is keyed by Identifier (explicit from string).
+		params[Identifier(key)] = value.DefaultCastAs(LogicalType::BOOLEAN);
 	} else {
-		params[key] = Value::BOOLEAN(true);
+		params[Identifier(key)] = Value::BOOLEAN(true);
 	}
 }
 
@@ -533,7 +536,8 @@ static void SetVarcharValue(named_parameter_map_t &params, const string &key, co
 	if (val.back().IsNull()) {
 		throw BinderException(error_msg, key);
 	}
-	params[key] = val.back();
+	// API drift: named_parameter_map_t is keyed by Identifier (explicit from string).
+	params[Identifier(key)] = val.back();
 }
 
 static void ParseCopyFromOptions(XLSXReadData &data, const case_insensitive_map_t<vector<Value>> &options) {
