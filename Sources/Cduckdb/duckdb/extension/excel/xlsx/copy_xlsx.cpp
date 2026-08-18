@@ -57,7 +57,9 @@ static unique_ptr<Expression> TimestampConversionExpr(unique_ptr<Expression> ref
 
 	ScalarFunction sfunc("timestamp_to_excel_number", {LogicalType::TIMESTAMP}, LogicalType::DOUBLE,
 	                     TimestampToExcelNumberFunction);
-	auto func = make_uniq<BoundFunctionExpression>(LogicalType::DOUBLE, sfunc, std::move(children), nullptr);
+	// API drift: BoundFunctionExpression now takes a BoundScalarFunction (which carries the
+	// return type) instead of a leading return-type + ScalarFunction; the conversion is explicit.
+	auto func = make_uniq<BoundFunctionExpression>(BoundScalarFunction(sfunc), std::move(children), nullptr);
 	return std::move(func);
 }
 
@@ -66,7 +68,9 @@ static unique_ptr<Expression> TimeConversionExpr(unique_ptr<Expression> ref) {
 	children.push_back(std::move(ref));
 
 	ScalarFunction sfunc("time_to_excel_number", {LogicalType::TIME}, LogicalType::DOUBLE, TimeToExcelNumberFunction);
-	auto func = make_uniq<BoundFunctionExpression>(LogicalType::DOUBLE, sfunc, std::move(children), nullptr);
+	// API drift: BoundFunctionExpression now takes a BoundScalarFunction (which carries the
+	// return type) instead of a leading return-type + ScalarFunction; the conversion is explicit.
+	auto func = make_uniq<BoundFunctionExpression>(BoundScalarFunction(sfunc), std::move(children), nullptr);
 	return std::move(func);
 }
 
@@ -75,7 +79,9 @@ static unique_ptr<Expression> DateConversionExpr(unique_ptr<Expression> ref) {
 	children.push_back(std::move(ref));
 
 	ScalarFunction sfunc("date_to_excel_number", {LogicalType::DATE}, LogicalType::DOUBLE, DateToExcelNumberFunction);
-	auto func = make_uniq<BoundFunctionExpression>(LogicalType::DOUBLE, sfunc, std::move(children), nullptr);
+	// API drift: BoundFunctionExpression now takes a BoundScalarFunction (which carries the
+	// return type) instead of a leading return-type + ScalarFunction; the conversion is explicit.
+	auto func = make_uniq<BoundFunctionExpression>(BoundScalarFunction(sfunc), std::move(children), nullptr);
 	return std::move(func);
 }
 
