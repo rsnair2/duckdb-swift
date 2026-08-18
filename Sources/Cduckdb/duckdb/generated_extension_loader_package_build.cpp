@@ -14,6 +14,10 @@
 #define DUCKDB_EXTENSION_JSON_LINKED 1
 #endif
 
+#ifndef DUCKDB_EXTENSION_EXCEL_LINKED
+#define DUCKDB_EXTENSION_EXCEL_LINKED 1
+#endif
+
 #if DUCKDB_EXTENSION_CORE_FUNCTIONS_LINKED
 #include "core_functions_extension.hpp"
 #endif
@@ -25,6 +29,9 @@
 #endif
 #if DUCKDB_EXTENSION_JSON_LINKED
 #include "json_extension.hpp"
+#endif
+#if DUCKDB_EXTENSION_EXCEL_LINKED
+#include "excel_extension.hpp"
 #endif
 #include "duckdb/main/extension/generated_extension_loader.hpp"
 #include "duckdb/main/extension_helper.hpp"
@@ -58,6 +65,12 @@ ExtensionLoadResult ExtensionHelper::LoadExtension(DuckDB &db, const std::string
         return ExtensionLoadResult::LOADED_EXTENSION;
     }
 #endif
+#if DUCKDB_EXTENSION_EXCEL_LINKED
+    if (extension=="excel") {
+        db.LoadStaticExtension<ExcelExtension>();
+        return ExtensionLoadResult::LOADED_EXTENSION;
+    }
+#endif
 
     return ExtensionLoadResult::NOT_LOADED;
 }
@@ -75,6 +88,9 @@ vector<string> LinkedExtensions(){
 #endif
 #if DUCKDB_EXTENSION_JSON_LINKED
         "json",
+#endif
+#if DUCKDB_EXTENSION_EXCEL_LINKED
+        "excel",
 #endif
     };
     return VEC;
